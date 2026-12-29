@@ -29,9 +29,9 @@ jobs:
     name: Verify
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4.4.0
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v5.6.0
         with:
           # The latest patch release, not go.mod's exact minimum, so that the
           # binaries get the standard library's security fixes.
@@ -60,21 +60,28 @@ jobs:
     permissions:
       # goreleaser creates the Release and uploads the archives.
       contents: write
+      # Attesting the archives and SBOMs needs these three.
+      id-token: write
+      attestations: write
+      artifact-metadata: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4.4.0
         with:
           # goreleaser builds the changelog from commit history, which a
           # shallow clone does not have.
           fetch-depth: 0
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v5.6.0
         with:
           # The latest patch release, not go.mod's exact minimum, so that the
           # binaries get the standard library's security fixes.
           go-version: '1.26'
           check-latest: true
 
-      - uses: goreleaser/goreleaser-action@v6
+      # goreleaser runs syft to generate the SBOMs.
+      - uses: anchore/sbom-action/download-syft@v0.24.4
+
+      - uses: goreleaser/goreleaser-action@v6.4.0
         with:
           # Pin the major so this matches the version the config was
           # validated against locally (goreleaser check / --snapshot).
@@ -82,6 +89,14 @@ jobs:
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Otherwise goreleaser may pick a release candidate tag on the same
+          # commit.
+          GORELEASER_CURRENT_TAG: ${{ github.ref_name }}
+
+      # Verify with: gh attestation verify <file> --repo mackee/authside
+      - uses: actions/attest@v4.2.2
+        with:
+          subject-checksums: ./dist/checksums.txt
 
   image:
     name: Container image
@@ -89,25 +104,29 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      # Pushing to ghcr.io needs this; nothing else here does.
+      # Pushing the image and its attestation to ghcr.io needs this.
       packages: write
+      # Attesting the image needs these three.
+      id-token: write
+      attestations: write
+      artifact-metadata: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4.4.0
 
       # linux/arm64 is built under emulation. It is the slow part of this
       # job, and it is not optional: authside's first-line audience runs
       # Apple Silicon, where an amd64-only image works but crawls.
-      - uses: docker/setup-qemu-action@v3
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-qemu-action@v3.7.0
+      - uses: docker/setup-buildx-action@v3.12.0
 
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@v3.7.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v5.10.0
         with:
           images: ghcr.io/${{ github.repository }}
           # v1.2.3 (the tag verbatim, which is what the release notes tell
@@ -121,8 +140,11 @@ jobs:
           flavor: |
             latest=auto
 
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v6.19.2
+        id: push
         with:
+          sbom: true
+          provenance: mode=max
           context: .
           platforms: linux/amd64,linux/arm64
           push: true
@@ -137,3 +159,11 @@ jobs:
             AUTHSIDE_VERSION=${{ github.ref_name }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      # Verify with:
+      #   gh attestation verify oci://ghcr.io/mackee/authside:<tag> --repo mackee/authside
+      - uses: actions/attest@v4.2.2
+        with:
+          subject-name: ghcr.io/${{ github.repository }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
