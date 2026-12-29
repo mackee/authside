@@ -29,7 +29,7 @@ jobs:
     name: Verify
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4.4.0
+      - uses: actions/checkout@v7.0.1
 
       - uses: actions/setup-go@v5.6.0
         with:
@@ -65,7 +65,7 @@ jobs:
       attestations: write
       artifact-metadata: write
     steps:
-      - uses: actions/checkout@v4.4.0
+      - uses: actions/checkout@v7.0.1
         with:
           # goreleaser builds the changelog from commit history, which a
           # shallow clone does not have.
@@ -111,7 +111,7 @@ jobs:
       attestations: write
       artifact-metadata: write
     steps:
-      - uses: actions/checkout@v4.4.0
+      - uses: actions/checkout@v7.0.1
 
       # linux/arm64 is built under emulation. It is the slow part of this
       # job, and it is not optional: authside's first-line audience runs
