@@ -81,7 +81,7 @@ jobs:
       # goreleaser runs syft to generate the SBOMs.
       - uses: anchore/sbom-action/download-syft@v0.24.4
 
-      - uses: goreleaser/goreleaser-action@v6.4.0
+      - uses: goreleaser/goreleaser-action@v7.3.0
         with:
           # Pin the major so this matches the version the config was
           # validated against locally (goreleaser check / --snapshot).
