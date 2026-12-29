@@ -140,7 +140,7 @@ jobs:
           flavor: |
             latest=auto
 
-      - uses: docker/build-push-action@v6.19.2
+      - uses: docker/build-push-action@v7.4.0
         id: push
         with:
           sbom: true
