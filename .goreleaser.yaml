@@ -23,8 +23,10 @@ builds:
     # cmd/authside/version.go falls back to the module version Go records
     # for `go install ...@vX.Y.Z`, so a binary from either route is
     # identifiable -- but only this path gets the tag exactly.
+    # Keep the symbol table (no -s): without it govulncheck cannot tell which
+    # vulnerable functions are in the binary and reports unused packages.
     ldflags:
-      - -s -w -X main.version={{ .Version }}
+      - -w -X main.version={{ .Version }}
     flags:
       - -trimpath
     goos:

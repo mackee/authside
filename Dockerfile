@@ -28,7 +28,7 @@ ARG AUTHSIDE_VERSION=dev
 # the arg would only reach the OCI label below, and the binary would say
 # "dev" in an image tagged v1.2.3 -- see cmd/authside/version.go.
 RUN CGO_ENABLED=0 GOOS=linux go build -trimpath \
-    -ldflags "-s -w -X main.version=${AUTHSIDE_VERSION}" \
+    -ldflags "-w -X main.version=${AUTHSIDE_VERSION}" \
     -o /out/authside \
     ./cmd/authside
 
