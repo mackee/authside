@@ -21,7 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
 
-      - uses: actions/setup-go@v5.6.0
+      - uses: actions/setup-go@v7.1.0
         with:
           # Read the toolchain version from go.mod itself so this workflow
           # never drifts from (or hardcodes ahead of/behind) the module's
